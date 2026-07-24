@@ -1,9 +1,7 @@
-Требования
-Docker + Docker Compose
-На сервере исходящий доступ к api.telegram.org (для бота)
+# Диплой
 Первый запуск
 cp .env.example .env
-# заполни секреты в .env
+## заполни секреты в .env
 docker compose up -d --build
 curl http://localhost:8000/health   # ожидаем {"status":"ok","redis":"ok"}
 Секреты только в корневом .env. Файлы services/*/.env — для локального запуска без Docker, на сервер не копировать.
@@ -16,7 +14,16 @@ NEXTCLOUD_TRUSTED_DOMAINS: localhost 127.0.0.1 nextcloud
 Уже существующий volume — env при старте не обновит config.php. Добавить вручную:
 docker exec -u www-data ganbaru_nextcloud php occ config:system:get trusted_domains
 docker exec -u www-data ganbaru_nextcloud php occ config:system:set trusted_domains 2 --value=nextcloud
-# индекс 2 — свободный; 0/1 обычно localhost / 127.0.0.1
+## Загрузить образы tar.gz и установить внутрь контейнера nextcloud v29
+1. Tasks (v0.16.1) — https://apps.nextcloud.com/apps/tasks
+2. Collectives(wiki) - https://apps.nextcloud.com/apps/collectives
+tar.gz: https://github.com/nextcloud/collectives/releases/download/v2.18.1/collectives-2.18.1.tar.gz
+3. Deck (канбан) - https://apps.nextcloud.com/apps/deck
+tar.gz: https://github.com/nextcloud-releases/deck/releases/download/v1.13.10/deck-v1.13.10.tar.gz
+Релиз: https://github.com/nextcloud-releases/deck/releases/tag/v1.13.10
+4. Calendar (v4.7.20) — https://apps.nextcloud.com/apps/calendar
+
+## индекс 2 — свободный; 0/1 обычно localhost / 127.0.0.1
 docker compose restart time_task_worker
 Проверка:
 docker run --rm --network <project>_ganbaru_net curlimages/curl:8.5.0 -s http://nextcloud/status.php
@@ -51,36 +58,15 @@ task_bot + app password, расшаренные календари/задачи
 Автоматизация позже (бэклог): init-скрипт/entrypoint для Nextcloud: occ config:system:set trusted_domains … при каждом старте (идемпотентно) — тогда пункт про ручной occ можно убрать.
 
 
-
-
-
-# Бэклог «следующего патча» (из диалога)
-Безопасность / API
-Ужесточить PATCH: whitelist ролей admin | team_manager | rabotyaga
-Защита «последний admin не снимает себе роль» (по желанию)
-Не слать лишние поля с фронта (UX), на бэке всё равно валидировать
-
-# Telegram / пользователи
-Deep link «Привязать TG» + бот /start + POST /internal/telegram/bind
-Dedup notif:sent после успешной отправки (сейчас до — при фейле TG повтор блокируется)
-В сообщениях due в МСК (Europe/Moscow), в stream оставить UTC
-Timezone в NC = Moscow (операционка, не код)
-
-# Nextcloud / воркер
+## Бэклог «следующего патча»
+### Nextcloud / воркер
 Маппинг NC-user → unic_id (не только DEFAULT_UNIC_ID) — когда появятся разные получатели
 README: сервисный task_bot + шаринг списка «Задачи»
 
-# Инфра / прод
-Исходящий доступ к api.telegram.org (прокси/регион сервера, не «личный VPN»)
-.env.example актуализировать везде
-Health: Postgres + Redis
-Не публиковать порты БД/API наружу за Nginx
-
-# Качество (тот самый след. патч)
+### Качество
 Тесты: auth, users CRUD/roles, warm cache, classify 1d/2h/overdue, parse stream, dispatch dedup
 
-Логирование: structlog/loguru или std logging JSON, request_id, без секретов в логах
-(опционально) метрики/простые алерты
+Логирование: structlog/loguru или std logging JSON, request_id, метрики/простые алерты
 
 # Сознательно не в этот патч
 Полный CalDAV «все юзеры под их паролями»
@@ -88,10 +74,5 @@ SSO (убрать 2 логина)
 IoT / доп. WS-фичи
 
 # Короткий список в тикет «Patch 2»
-1. Role enum + жёсткая валидация PATCH
-2. TG bind flow (если не успеете до Docker — перенести сюда)
-3. Dedup после успешного send
-4. Формат due в TG по МСК
-5. Тесты критичных модулей
-6. Централизованное логирование
-7. Health DB+Redis, подчистить env examples
+1. Тесты критичных модулей
+2. Централизованное логирование
