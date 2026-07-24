@@ -1,0 +1,148 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ganbaru_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ganbaru
+    # ports:
+    #   - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ganbaru_net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: ganbaru_redis
+    # ports:
+    #   - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ganbaru_net
+    restart: unless-stopped
+
+  nextcloud_db:
+    image: postgres:16-alpine
+    container_name: ganbaru_nextcloud_db
+    environment:
+      POSTGRES_USER: ${NC_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${NC_POSTGRES_PASSWORD}
+      POSTGRES_DB: nextcloud
+    volumes:
+      - next_cloud_db_data:/var/lib/postgresql/data
+    networks:
+      - ganbaru_net
+    restart: unless-stopped
+  
+  nextcloud:
+    image: nextcloud:29-apache
+    container_name: ganbaru_nextcloud
+    # ports:
+      #- "8080:80"
+    environment:
+      POSTGRES_HOST: nextcloud_db
+      POSTGRES_USER: ${NC_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${NC_POSTGRES_PASSWORD}
+      POSTGRES_DB: nextcloud
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD}
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost 127.0.0.1 nextcloud
+    volumes:
+      - nextcloud_data:/var/www/html
+    depends_on:
+      - nextcloud_db
+    networks:
+      - ganbaru_net
+    restart: unless-stopped
+
+  main_panel:
+    build: ./services/main_panel
+    container_name: ganbaru_main_panel
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD}@postgres:5432/ganbaru
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME}
+    # ports:
+      #- "8000:8000"
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - ganbaru_net
+    restart: unless-stopped
+    
+  time_task_worker:
+    build: ./services/time_task_worker
+    container_name: time_task_worker
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      NEXTCLOUD_URL: http://nextcloud
+      NEXTCLOUD_USER: ${TASK_NEXTCLOUD_USER}
+      NEXTCLOUD_APP_PASSWORD: ${TASK_NEXTCLOUD_APP_PASSWORD}
+      DEFAULT_UNIC_ID: ${DEFAULT_UNIC_ID}
+    depends_on:
+      - redis
+      - nextcloud
+      - main_panel
+    networks: 
+      - ganbaru_net
+    restart: unless-stopped
+
+  notification_worker:
+    build: ./services/notification_worker
+    container_name: notification_worker
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      MAIN_PANEL_URL: http://main_panel:8000
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
+      BOT_TOKEN: ${BOT_TOKEN}
+      NOTIFIERS: console,telegram
+    depends_on: 
+      - redis
+      - main_panel
+    networks: 
+      - ganbaru_net
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_NEXTCLOUD_URL: http://localhost/cloud
+    container_name: ganbaru_frontend
+    # ports:
+      #- "5173:80"
+    depends_on:
+      - main_panel
+    networks:
+      - ganbaru_net
+    restart: unless-stopped
+
+  gateway:
+    build: ./nginx
+    container_name: ganbaru_gateway
+    ports:
+      - "80:80"
+    depends_on:
+      - frontend
+      - main_panel
+      - nextcloud
+    networks:
+      - ganbaru_net
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  next_cloud_db_data:
+  nextcloud_data:
+
+networks:
+  ganbaru_net:
+    driver: bridge

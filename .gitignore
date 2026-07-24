@@ -1,0 +1,12 @@
+.env
+**/.env
+!.env.example
+**/!.env.example
+.venv/
+**.venv/
+**/__pycache__/
+frontend/dist
+node_modules/
+**/node_modules/
+dist/
+**/dist/
