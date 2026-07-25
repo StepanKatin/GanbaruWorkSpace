@@ -7,7 +7,7 @@ from core.auth import hash_password
 from models.user import User
 
 ADMIN_LOGIN = "admin"
-ADMIN_PASS = "password123ADMIN"
+ADMIN_PASS = ""
 ADMIN_NAME = "Admin"
 ADMIN_DEP = "IT"
 

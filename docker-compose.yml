@@ -50,7 +50,7 @@ services:
       POSTGRES_DB: nextcloud
       NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER}
       NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD}
-      NEXTCLOUD_TRUSTED_DOMAINS: localhost 127.0.0.1 nextcloud
+      NEXTCLOUD_TRUSTED_DOMAINS: 45.151.139.249 localhost 127.0.0.1 nextcloud
     volumes:
       - nextcloud_data:/var/www/html
     depends_on:
@@ -94,6 +94,19 @@ services:
       - ganbaru_net
     restart: unless-stopped
 
+  tg_proxy:
+    image: metacubex/mihomo:latest
+    container_name: ganbaru_tg_proxy
+    environment:
+      CLASH_SUB_URL: ${CLASH_SUB_URL}
+    volumes:
+      - ./proxy/config.yaml:/root/.config/mihomo/config.yaml:ro
+      - ./proxy/providers:/root/.config/mihomo/providers
+      # ports не публикуем — только внутри ganbaru_net
+    networks:
+      - ganbaru_net
+    restart: unless-stopped
+
   notification_worker:
     build: ./services/notification_worker
     container_name: notification_worker
@@ -103,9 +116,14 @@ services:
       INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
       BOT_TOKEN: ${BOT_TOKEN}
       NOTIFIERS: console,telegram
+      TELEGRAM_PROXY: socks5://tg_proxy:1080
+      HTTPS_PROXY: socks5://tg_proxy:1080
+      HTTP_PROXY: socks5://tg_proxy:1080
+      NO_PROXY: main_panel,redis,localhost,127.0.0.1
     depends_on: 
       - redis
       - main_panel
+      - tg_proxy
     networks: 
       - ganbaru_net
     restart: unless-stopped
@@ -114,7 +132,7 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_NEXTCLOUD_URL: http://localhost/cloud
+        VITE_NEXTCLOUD_URL: http://45.151.139.249/cloud
     container_name: ganbaru_frontend
     # ports:
       #- "5173:80"

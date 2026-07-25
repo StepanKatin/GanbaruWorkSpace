@@ -10,3 +10,9 @@ node_modules/
 **/node_modules/
 dist/
 **/dist/
+proxy/config.yaml
+proxy/providers/*
+!proxy/providers/.gitkeep
+tmp/
+*.tar.gz
+

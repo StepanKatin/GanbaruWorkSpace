@@ -11,5 +11,6 @@ class Settings(BaseSettings):
     INTERNAL_API_SECRET: str
     NOTIFIERS: str = "console,telegram"  # через запятую: console,telegram
     BOT_TOKEN: str = ""
+    TELEGRAM_PROXY: str = ""
 
 settings = Settings()

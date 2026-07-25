@@ -1,0 +1,30 @@
+mixed-port: 1080
+allow-lan: true
+bind-address: "*"
+mode: rule
+log-level: info
+ipv6: false
+
+proxy-providers:
+  hynet:
+    type: http
+    url: "СЮДА_SUBSCRIPTION_URL"
+    interval: 3600
+    path: ./providers/hynet.yaml
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+      lazy: true
+
+proxy-groups:
+  - name: TG
+    type: url-test
+    use:
+      - hynet
+    url: https://www.gstatic.com/generate_204
+    interval: 180
+    tolerance: 100
+
+rules:
+  - MATCH,TG

@@ -2,6 +2,7 @@ from aiogram import Bot
 from core.config import settings
 from notifiers.registry import register_notifier
 from stream.contract import DueEvent
+from bot.factory import make_bot
 
 @register_notifier("telegram")
 class TelegramNotifier:
@@ -10,7 +11,7 @@ class TelegramNotifier:
     def __init__(self) -> None:
         if not settings.BOT_TOKEN:
             raise RuntimeError("BOT_TOKEN is empty")
-        self._bot = Bot(token=settings.BOT_TOKEN)
+        self._bot = make_bot()
     
     async def send(self, event: DueEvent, user: dict) -> None:
         tg_id = user.get("tg_id")
