@@ -55,24 +55,3 @@ VPN на Windows часто не прокидывается в контейне�
 task_bot + app password, расшаренные календари/задачи
 Привязка Telegram из панели
 Логи time_task_worker: poll без 400; notification_worker: бот/отправка
-Автоматизация позже (бэклог): init-скрипт/entrypoint для Nextcloud: occ config:system:set trusted_domains … при каждом старте (идемпотентно) — тогда пункт про ручной occ можно убрать.
-
-
-## Бэклог «следующего патча»
-### Nextcloud / воркер
-Маппинг NC-user → unic_id (не только DEFAULT_UNIC_ID) — когда появятся разные получатели
-README: сервисный task_bot + шаринг списка «Задачи»
-
-### Качество
-Тесты: auth, users CRUD/roles, warm cache, classify 1d/2h/overdue, parse stream, dispatch dedup
-
-Логирование: structlog/loguru или std logging JSON, request_id, метрики/простые алерты
-
-# Сознательно не в этот патч
-Полный CalDAV «все юзеры под их паролями»
-SSO (убрать 2 логина)
-IoT / доп. WS-фичи
-
-# Короткий список в тикет «Patch 2»
-1. Тесты критичных модулей
-2. Централизованное логирование
